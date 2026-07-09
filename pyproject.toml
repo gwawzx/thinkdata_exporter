@@ -1,0 +1,16 @@
+[project]
+name = "thinkdata-csv-exporter"
+version = "0.1.0"
+description = "Execute ThinkingData SQL and download the full CSV export"
+readme = "README.md"
+requires-python = ">=3.9,<4"
+dependencies = [
+    "requests>=2.32,<3",
+    "websocket-client>=1.8,<2",
+]
+
+[project.scripts]
+thinkdata-export = "thinkdata_exporter:main"
+
+[tool.uv]
+package = false

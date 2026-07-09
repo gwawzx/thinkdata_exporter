@@ -1,0 +1,36 @@
+{
+  "base_url": "https://ta.example.internal",
+  "project_id": 94,
+  "ws_url": "wss://ta.example.internal/v1/ta-websocket/query/{access_token}",
+  "origin": "https://ta.example.internal",
+  "ws_send_authorization": false,
+  "login": {
+    "path": "/v1/oauth/loginForToken",
+    "username_field": "loginName",
+    "password_field": "enPassword",
+    "username_env": "TA_USERNAME",
+    "password_env": "TA_ENCRYPTED_PASSWORD",
+    "warmup": true,
+    "warmup_path": "/",
+    "extra_fields": {
+      "locale": "zh_CN"
+    }
+  },
+  "query": {
+    "event_model": 10,
+    "query_source": "sqlIde",
+    "search_source": "model_search",
+    "channel": "ta"
+  },
+  "export": {
+    "create_path": "/v1/ta/taIde/sqlSearchDownloadAsync",
+    "download_path": "/v1/ta/auth/manage/task/taskFileDownload",
+    "report_id": 12345
+  },
+  "timeouts": {
+    "login_seconds": 30,
+    "query_seconds": 300,
+    "export_seconds": 900,
+    "download_seconds": 300
+  }
+}
