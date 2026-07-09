@@ -138,6 +138,26 @@ RSA 公钥加密 + PKCS#1 v1.5 padding + Base64 输出
 
 不要把真实密码、Token 或 Cookie 写入 `config.json`。
 
+### 从打包后的 JS 中定位公钥
+
+如果登录页只有压缩后的 `umi.*.js`，可以在该文件里搜索：
+
+```text
+setPublicKey
+default_key_size
+enPassword
+```
+
+常见代码形态如下：
+
+```js
+var publicKey = "MIGfMA0GCSqGSIb3DQEBAQUAA4GN..."
+encryptor.setPublicKey(publicKey)
+var enPassword = encryptor.encrypt(password)
+```
+
+把这段以 `MIGf...` 开头的 Base64 公钥填入 `TA_RSA_PUBLIC_KEY` 即可；程序会自动补 PEM 头尾。不要把真实账号密码、Token、Cookie 写进源码或提交到仓库。
+
 ## 4. 运行
 
 凭证通过环境变量传入：

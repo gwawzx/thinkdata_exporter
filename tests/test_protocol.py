@@ -30,12 +30,12 @@ class ProtocolTests(unittest.TestCase):
             encoding=serialization.Encoding.PEM,
             format=serialization.PublicFormat.SubjectPublicKeyInfo,
         ).decode("utf-8")
-        encrypted = rsa_encrypt_password("duoyoushuju", public_key_pem)
+        encrypted = rsa_encrypt_password("example-password", public_key_pem)
         decrypted = private_key.decrypt(
             __import__("base64").b64decode(encrypted),
             padding.PKCS1v15(),
         )
-        self.assertEqual(decrypted.decode("utf-8"), "duoyoushuju")
+        self.assertEqual(decrypted.decode("utf-8"), "example-password")
 
     def test_normalize_public_key_accepts_base64_body(self):
         private_key = rsa.generate_private_key(public_exponent=65537, key_size=1024)
