@@ -9,7 +9,8 @@
     "username_field": "loginName",
     "password_field": "enPassword",
     "username_env": "TA_USERNAME",
-    "password_env": "TA_ENCRYPTED_PASSWORD",
+    "password_env": "TA_PASSWORD",
+    "public_key_env": "TA_RSA_PUBLIC_KEY",
     "warmup": true,
     "warmup_path": "/",
     "extra_fields": {

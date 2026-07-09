@@ -82,7 +82,8 @@ Copy-Item config.example.json config.json
 - `ws_url`：开发者工具 Network → WS → Headers 中的 Request URL；当前环境路径末尾使用登录返回的 `accessToken`，请写成 `{access_token}` 占位符；
 - `origin`：网页根地址；
 - `login.username_field/password_field`：登录请求“载荷”中的真实字段名；当前版本为 `loginName` 与 `enPassword`；
-- `login.username_env/password_env`：保存账号与加密密码的环境变量名；
+- `login.username_env/password_env`：保存账号与明文密码的环境变量名；代码会在本地实时生成网页登录需要的 `enPassword`；
+- `login.public_key_env/public_key_file/public_key`：网页登录 RSA 公钥来源，三选一，推荐使用环境变量或只读文件；
 - `export.report_id`：下载按钮创建任务时 Payload 中的数字 `reportId`；它不是 WS 响应里的 Trino `queryId`；
 - `login.extra_fields`：登录请求要求的其他固定字段。
 
@@ -94,11 +95,35 @@ Copy-Item config.example.json config.json
 
 程序会把登录响应中的 Cookie 带入 WS 握手。若实际环境要求 WS 额外发送 Bearer Token，可将 `ws_send_authorization` 设为 `true`。
 
-### `enPassword` 注意事项
+### `enPassword` 生成方式
 
-网页登录提交的是前端加密后的 `enPassword`，不能直接把明文密码填入该字段。当前项目从 `TA_ENCRYPTED_PASSWORD` 读取已加密值。该值可能具备重放能力，应按真实密码保护，并在账号密码变化后重新抓取。
+网页登录提交的是前端加密后的 `enPassword`，不能直接把明文密码填入该字段。本项目现在只读取明文 `TA_PASSWORD`，然后使用配置中的 RSA 公钥在本地实时生成 `enPassword`。
 
-若要根据明文实时生成 `enPassword`，还需要确认网页公钥、RSA 填充方式与编码规则。在这些参数确认之前，本项目不会猜测加密算法，也不会把明文错误地发到 `enPassword`。
+当前实现使用常见的网页登录方式：
+
+```text
+RSA 公钥加密 + PKCS#1 v1.5 padding + Base64 输出
+```
+
+公钥配置方式任选一种：
+
+```json
+"public_key_env": "TA_RSA_PUBLIC_KEY"
+```
+
+或：
+
+```json
+"public_key_file": "C:\\path\\to\\ta_public_key.pem"
+```
+
+或直接写入配置：
+
+```json
+"public_key": "-----BEGIN PUBLIC KEY-----\\n...\\n-----END PUBLIC KEY-----"
+```
+
+推荐不要把公钥以外的任何敏感凭证写入配置。明文密码只通过环境变量或系统凭据管理器传入。
 
 ### 如何补齐尚未提供的配置
 
@@ -108,7 +133,8 @@ Copy-Item config.example.json config.json
 2. 如果 `Request URL` 末尾和 HTTP 请求头里的 `Authorization: bearer ...` 一致，将末尾替换为 `{access_token}` 后填入 `ws_url`；
 3. 退出并重新登录，打开 `/v1/oauth/loginForToken` 的 Payload；
 4. 将账号和密码对应的字段名填入配置；
-5. 其余表单字段放入 `extra_fields`。
+5. 在前端源码中搜索 `enPassword`、`JSEncrypt`、`setPublicKey`、`publicKey` 或 `encrypt(`，找到登录使用的 RSA 公钥；
+6. 其余表单字段放入 `extra_fields`。
 
 不要把真实密码、Token 或 Cookie 写入 `config.json`。
 
@@ -118,7 +144,8 @@ Copy-Item config.example.json config.json
 
 ```powershell
 $env:TA_USERNAME = "你的账号"
-$env:TA_ENCRYPTED_PASSWORD = "登录请求中抓到的enPassword；不要写入文件"
+$env:TA_PASSWORD = "你的明文密码；不要写入文件"
+$env:TA_RSA_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----`n...`n-----END PUBLIC KEY-----"
 python .\thinkdata_exporter.py --config .\config.json --sql-file .\example.sql
 ```
 

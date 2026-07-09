@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import logging
 import os
@@ -15,6 +16,8 @@ from typing import Any, Optional, Tuple, Union
 
 import requests
 import websocket
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import padding
 
 from protocol import ProtocolError, decode_frame, nested_get
 
@@ -24,6 +27,43 @@ LOG = logging.getLogger("thinkdata-exporter")
 
 class ExportError(RuntimeError):
     pass
+
+
+def rsa_encrypt_password(password: str, public_key_pem: str) -> str:
+    if not password:
+        raise ExportError("密码不能为空")
+    if not public_key_pem.strip():
+        raise ExportError("RSA 公钥不能为空")
+    public_key = serialization.load_pem_public_key(public_key_pem.encode("utf-8"))
+    encrypted = public_key.encrypt(
+        password.encode("utf-8"),
+        padding.PKCS1v15(),
+    )
+    return base64.b64encode(encrypted).decode("ascii")
+
+
+def load_public_key(login_cfg: dict[str, Any]) -> str:
+    if login_cfg.get("public_key_env"):
+        value = os.environ.get(str(login_cfg["public_key_env"]))
+        if value:
+            return normalize_public_key(value)
+    if login_cfg.get("public_key_file"):
+        return Path(login_cfg["public_key_file"]).read_text(encoding="utf-8")
+    if login_cfg.get("public_key"):
+        return normalize_public_key(str(login_cfg["public_key"]))
+    raise ExportError(
+        "缺少登录 RSA 公钥；请配置 login.public_key_env、"
+        "login.public_key_file 或 login.public_key"
+    )
+
+
+def normalize_public_key(value: str) -> str:
+    value = value.strip()
+    if "BEGIN PUBLIC KEY" in value:
+        return value.replace("\\n", "\n")
+    lines = [value[index : index + 64] for index in range(0, len(value), 64)]
+    body = "\n".join(lines)
+    return f"-----BEGIN PUBLIC KEY-----\n{body}\n-----END PUBLIC KEY-----\n"
 
 
 @dataclass
@@ -67,7 +107,11 @@ class ThinkDataExporter:
         login_cfg = self.config.get("login", {})
         payload = dict(login_cfg.get("extra_fields", {}))
         payload[login_cfg.get("username_field", "username")] = self.username
-        payload[login_cfg.get("password_field", "password")] = self.password
+        public_key = load_public_key(login_cfg)
+        payload[login_cfg.get("password_field", "password")] = rsa_encrypt_password(
+            self.password,
+            public_key,
+        )
         url = self.base_url + login_cfg.get("path", "/v1/oauth/loginForToken")
 
         LOG.info("登录并获取短期访问令牌")
