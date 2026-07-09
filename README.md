@@ -194,19 +194,6 @@ python .\thinkdata_exporter.py --sql-file .\example.sql --output-dir D:\ta_expor
 ```text
 YYYYMMDD_HHMMSS_mmm.csv
 ```
-
-## 5. Windows 定时任务
-
-建议创建一个只允许当前用户读取的 PowerShell 启动脚本，并从 Windows 凭据管理器或公司密钥系统取密码。不要将密码明文保存在任务参数、源码或 Git 中。
-
-任务操作示例：
-
-```text
-程序：C:\path\to\.venv\Scripts\python.exe
-参数：C:\path\to\thinkdata_exporter.py --config C:\path\to\config.json --sql-file C:\path\to\query.sql --output-dir D:\ta_exports
-起始目录：C:\path\to\thinkdata_csv_exporter
-```
-
 ## 6. 故障排查
 
 ### 登录返回 200，但找不到 Token
@@ -244,20 +231,3 @@ data.oAuthLoginInfo.accessToken
 ### 下载文件为空或返回 JSON
 
 检查 HTTP 状态和响应头。真正的文件响应应包含 `Content-Disposition: attachment`。Token 失效时重新运行即可，程序每次都会重新登录。
-
-## 7. 安全注意事项
-
-- 截图前遮盖 `Authorization`、`access_token`、Cookie、密码和内部 SQL；
-- 不在日志中打印 Token；
-- `.gitignore` 已排除 `config.json` 和下载目录；
-- 建议使用只读账号，并限制其项目与数据权限；
-- 高频执行可能增加集群负载，应设置合理调度频率；
-- 若公司禁止自动化调用网页内部接口，应停止使用并申请官方权限。
-
-## 8. 离线测试
-
-```powershell
-python -m unittest discover -s tests -v
-```
-
-测试只验证协议解析与文件名处理，不会连接公司平台。
