@@ -47,20 +47,6 @@ SQL 页面响应中的 `rows` 可能只有 20,000 行预览；本工具下载的
 
 下载后的本地文件名默认使用保存时刻的时间戳，精确到毫秒，例如 `20260709_142315_128.csv`。如果同一毫秒内出现重名，会自动追加 `_1`、`_2` 等后缀，避免覆盖已有文件。
 
-### 日期字段类型
-
-TA 的 `$part_date` 在当前集群中是 `varchar`，而 Trino 的 `current_date` 是 `date`，不能直接比较。应显式转换：
-
-```sql
-WHERE p."$part_date" = CAST(current_date AS VARCHAR)
-```
-
-日期范围同理：
-
-```sql
-WHERE p."$part_date" BETWEEN '2026-07-01' AND CAST(current_date AS VARCHAR)
-```
-
 ## 2. 安装
 
 要求 Python 3.9 或更高版本。
